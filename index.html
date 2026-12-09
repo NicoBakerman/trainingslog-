@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trainingslog">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f4f4f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101113" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Trainingslog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: nüchtern, sportlich, wie ein Logbuch am Hantelregal
+   IDEA: das Trainingsblatt auf dem Klemmbrett – Zeilen für Satz, kg, Wdh.
+   PICTURE: die Übungskarten selbst, mit einem Haken pro Satz
+   COLOUR and TYPE: Weiß/Schwarz, ein Rot wie eine Hantelscheibe; Barlow Condensed + Inter
+   LAYOUT: eine Spalte bis 640px, Tabs oben, Pausentimer unten */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f1,#101113);--card:light-dark(#fff,#1a1b1e);--ink:light-dark(#141414,#f0f0ec);--mute:light-dark(#686864,#9b9b96);--line:light-dark(#e0e0db,#2d2e32);--acc:light-dark(#c8102e,#ff5468);--ok:light-dark(#1d7a4c,#3fae7a);--soft:light-dark(#f7f7f4,#141518)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px 120px}
+.tip{font-size:14px;color:var(--mute);margin:6px 0 14px}
+.empty{text-align:center;color:var(--mute);padding:40px 12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 0 10px;border-bottom:1px solid var(--line)}
+.top h1{font-size:34px}
+.tabs{display:flex;gap:4px;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{flex:1;min-height:40px;border:0;background:none;border-radius:9px;font-weight:600;font-size:15px;color:var(--mute)}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+</style>
+<div class="wrap">
+<header class="top">
+  <h1>Trainingslog</h1>
+  <nav class="tabs">
+    <button data-v="training" class="on">Training</button><button data-v="verlauf">Verlauf</button><button data-v="fortschritt">Fortschritt</button>
+  </nav>
+</header>
+
+<style>
+.units{display:flex;gap:6px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:none}
+.chip{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--card);border-radius:999px;font-size:14px;font-weight:500;white-space:nowrap}
+.chip.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:14px 0 4px;flex-wrap:wrap}
+.head h2{font-size:40px}
+.kicker{font-size:13px;color:var(--acc);font-weight:600}
+.date{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 10px;font-size:16px}
+.ex{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 8px;margin-bottom:12px}
+.ex h3{font-size:24px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;justify-content:space-between}
+.target{font-size:14px;color:var(--mute);white-space:nowrap}
+.last{font-size:13px;color:var(--mute);margin:4px 0 8px}
+.up{display:inline-block;font-size:12px;font-weight:600;color:var(--acc);border:1px solid var(--acc);border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+.set{display:grid;grid-template-columns:2em minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center;padding:4px 0}
+.set .n{font-family:"Barlow Condensed",sans-serif;font-size:20px;color:var(--mute);text-align:center}
+.set label{position:relative;display:block}
+.set input{width:100%;min-height:44px;border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:0 44px 0 10px;font-size:17px;text-align:right}
+.set label span{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--mute);pointer-events:none}
+.chk{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;padding:0}
+.chk svg{width:20px;height:20px;stroke:var(--mute)}
+.set.done .chk{background:var(--ok);border-color:var(--ok)}.set.done .chk svg{stroke:#fff}
+.add{border:0;background:none;color:var(--acc);font-weight:600;font-size:14px;min-height:40px;padding:0}
+.note{display:block;width:100%;min-height:80px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;font-size:16px;resize:vertical}
+.save{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:600;font-size:17px;margin-top:12px}
+</style>
+<section id="training"><div id="tr"></div></section>
+
+<style>
+.list{padding-top:14px}
+.log{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
+.log summary{list-style:none;display:flex;justify-content:space-between;gap:10px;padding:14px;cursor:pointer;align-items:center}
+.log summary::-webkit-details-marker{display:none}
+.log b{font-family:"Barlow Condensed",sans-serif;font-size:22px;font-weight:700}
+.log small{color:var(--mute);font-size:13px;white-space:nowrap}
+.lines{padding:0 14px 12px;font-size:14px;border-top:1px solid var(--line)}
+.lines p{margin:10px 0 0}
+.lines .nm{font-weight:600}
+.lines .nt{color:var(--mute);font-style:italic}
+.del,.ghost{border:1px solid var(--line);background:none;border-radius:10px;min-height:44px;padding:0 14px;font-size:14px;font-weight:600;margin-top:12px}
+.del.arm{border-color:var(--acc);color:var(--acc)}
+.bk{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:16px}
+.bk h3{font-size:22px}
+.bk p{font-size:14px;color:var(--mute);margin:4px 0 0}
+.bk .row{display:flex;flex-wrap:wrap;gap:8px}
+.bk .ghost{flex:1 1 140px}
+.bk .ghost.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<section id="verlauf" hidden><div class="list" id="hi"></div>
+<div class="bk"><h3>Backup</h3><p id="bkinfo">Noch kein Backup erstellt.</p>
+<div class="row"><button class="ghost main" id="exp">Exportieren</button><button class="ghost" id="imp">Importieren</button></div>
+<input type="file" id="file" accept=".json,application/json,text/plain" hidden></div></section>
+
+<style>
+.sel{width:100%;min-height:48px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 12px;font-size:16px;margin-top:14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.stat b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:clamp(22px,7vw,32px);white-space:nowrap}
+.stat small{font-size:13px;color:var(--mute)}
+.fig{position:relative;height:240px;background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--ink)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+table{width:100%;border-collapse:collapse;margin-top:4px;font-size:14px}
+td,th{padding:9px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{font-weight:500;color:var(--mute);font-size:13px}
+.r{text-align:right;white-space:nowrap}
+</style>
+<section id="fortschritt" hidden><div id="pg"></div></section>
+</div>
+
+<style>
+.tm{position:fixed;left:0;right:0;bottom:0;z-index:9;justify-content:center;padding:10px 16px 14px;background:var(--ink);color:var(--bg);display:none}
+.tm.on{display:flex}
+.tm div{max-width:608px;width:100%;display:flex;align-items:center;gap:8px}
+.tm b{font-family:"Barlow Condensed",sans-serif;font-size:30px;flex:1;white-space:nowrap}
+.tm button{min-height:44px;border:1px solid color-mix(in srgb,var(--bg) 40%,transparent);background:none;color:inherit;border-radius:10px;padding:0 12px;font-weight:600}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center;z-index:10}
+.toast.on{opacity:1}
+</style>
+<div class="tm" id="tm"><div><b id="tt">Pause</b><button id="tp">+30 s</button><button id="ts">Fertig</button></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const PLAN={
+ OA:{t:'Oberkörper A',ex:[['Bankdrücken',3,6,8,1],['Rudern (LH oder Kabel)',3,8,10,1],['Schrägbankdrücken KH',2,8,12,0],['Latzug',2,8,12,0],['Seitheben',3,12,15,0],['Bizepscurls',2,10,12,0]]},
+ UA:{t:'Unterkörper A',ex:[['Kniebeugen',3,6,8,1],['Rumänisches Kreuzheben',3,8,10,1],['Beinstrecker',2,10,15,0],['Wadenheben',3,10,15,0],['Crunches am Kabel',2,10,15,0]]},
+ OB:{t:'Oberkörper B',ex:[['Schulterdrücken',3,6,10,1],['Klimmzüge',3,6,10,1],['Dips / Brustpresse',2,8,12,0],['Brustgestütztes Rudern',2,10,12,0],['Reverse Flys',2,12,15,0],['Trizeps am Kabel',2,10,12,0]]},
+ UB:{t:'Unterkörper B',ex:[['Beinpresse',3,8,12,1],['Beinbeuger',3,10,12,0],['Bulgarian Split Squats',2,8,10,1],['Hip Thrusts',2,8,12,0],['Beinheben',2,10,15,0]]}
+};
+const ORDER=['OA','UA','OB','UB'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+const S={logs:ls.get('tl-logs',[])};
+if(!Array.isArray(S.logs))S.logs=[];
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+const sortLogs=()=>S.logs.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts);
+sortLogs();
+
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:NaN};
+const fk=n=>String(Math.round(n*100)/100).replace('.',',');
+const fd=s=>{const p=String(s).split('-').map(Number);const d=new Date(p[0],p[1]-1,p[2]);return isNaN(d)?String(s):d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short',year:'2-digit'})};
+const nextUnit=()=>{const l=S.logs[S.logs.length-1];return l&&ORDER.includes(l.unit)?ORDER[(ORDER.indexOf(l.unit)+1)%4]:'OA'};
+const lastFor=n=>{for(let i=S.logs.length-1;i>=0;i--){const e=S.logs[i].ex.find(x=>x.n===n);if(e)return e.s}return null};
+
+let D=ls.get('tl-draft',null);
+if(!D||!PLAN[D.unit]||typeof D.v!=='object')D={unit:nextUnit(),date:today(),v:{},x:{},note:''};
+D.x=D.x||{};
+const saveDraft=()=>ls.set('tl-draft',D);
+const V=()=>D.v[D.unit]||(D.v[D.unit]={});
+const X=()=>D.x[D.unit]||(D.x[D.unit]={});
+
+let toT;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toT);toT=setTimeout(()=>t.classList.remove('on'),2600)}
+
+/* Training */
+const ck='<svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+function rTrain(){
+  const u=PLAN[D.unit],nx=nextUnit(),v=V(),x=X();
+  $('#tr').innerHTML=`<div class="units">${ORDER.map(k=>`<button class="chip${k===D.unit?' on':''}" data-u="${k}">${PLAN[k].t}</button>`).join('')}</div>
+  <div class="head"><div><div class="kicker">${D.unit===nx?'Nächste Einheit':'Ausgewählte Einheit'}</div><h2>${u.t}</h2></div><input class="date" type="date" id="dt" value="${esc(D.date||today())}" aria-label="Datum"></div>
+  <p class="tip">Jeder Satz 0–2 Wdh. vor dem Muskelversagen. Ein Haken startet die Pause. Graue Zahlen = letztes Mal.</p>
+  ${u.ex.map((e,i)=>{
+    const [n,sets,lo,hi]=e,last=lastFor(n),vs=v[i]||[],cnt=Math.max(sets+(x[i]||0),vs.length);
+    const up=last&&last.length>=sets&&last.slice(0,sets).every(s=>s[1]>=hi);
+    let rows='';
+    for(let j=0;j<cnt;j++){
+      const s=vs[j]||{},p=last&&last[j];
+      rows+=`<div class="set${s.d?' done':''}"><span class="n">${j+1}</span>
+      <label><input id="k-${i}-${j}" data-i="${i}" data-j="${j}" data-f="k" inputmode="decimal" autocomplete="off" value="${esc(s.k??'')}" placeholder="${p?fk(p[0]):''}" aria-label="Satz ${j+1} Gewicht"><span>kg</span></label>
+      <label><input id="r-${i}-${j}" data-i="${i}" data-j="${j}" data-f="r" inputmode="numeric" autocomplete="off" value="${esc(s.r??'')}" placeholder="${p?p[1]:''}" aria-label="Satz ${j+1} Wiederholungen"><span>Wdh.</span></label>
+      <button class="chk" data-i="${i}" data-j="${j}" aria-label="Satz ${j+1} erledigt">${ck}</button></div>`;
+    }
+    return `<article class="ex"><div class="meta"><h3>${n}</h3><span class="target">${sets} × ${lo}–${hi}</span></div>
+    <p class="last">${last?'Letztes Mal: '+last.map(s=>fk(s[0])+' kg × '+s[1]).join(' · '):'Noch kein Eintrag'}${up?'<span class="up">Gewicht steigern</span>':''}</p>
+    ${rows}<button class="add" data-add="${i}">+ Satz</button></article>`;
+  }).join('')}
+  <textarea class="note" id="note" placeholder="Notiz (optional), z. B. Schlaf, Technik, Tagesform">${esc(D.note||'')}</textarea>
+  <button class="save" id="save">Training speichern</button>`;
+}
+
+$('#tr').addEventListener('click',e=>{
+  const c=e.target.closest('.chip');
+  if(c){if(c.dataset.u!==D.unit){D.unit=c.dataset.u;saveDraft();rTrain()}return}
+  const k=e.target.closest('.chk');
+  if(k){
+    const i=+k.dataset.i,j=+k.dataset.j,v=V();v[i]=v[i]||[];const s=v[i][j]=v[i][j]||{};
+    if(!s.d){
+      const ki=$('#k-'+i+'-'+j),ri=$('#r-'+i+'-'+j);
+      if(!ki.value&&ki.placeholder){ki.value=ki.placeholder;s.k=ki.value}
+      if(!ri.value&&ri.placeholder){ri.value=ri.placeholder;s.r=ri.value}
+      if(!(num(ri.value)>0)){toast('Erst Wiederholungen eintragen');ri.focus();return}
+      s.d=1;startTimer(PLAN[D.unit].ex[i][4]?150:90);
+    }else s.d=0;
+    k.closest('.set').classList.toggle('done',!!s.d);saveDraft();return;
+  }
+  const a=e.target.closest('[data-add]');
+  if(a){const x=X(),i=a.dataset.add;x[i]=(x[i]||0)+1;saveDraft();rTrain();return}
+  if(e.target.id==='save')saveWorkout();
+});
+$('#tr').addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.f){const v=V(),i=+t.dataset.i,j=+t.dataset.j;v[i]=v[i]||[];v[i][j]=v[i][j]||{};v[i][j][t.dataset.f]=t.value}
+  else if(t.id==='note')D.note=t.value;
+  else if(t.id==='dt')D.date=t.value;
+  saveDraft();
+});
+
+async function saveWorkout(){
+  const u=PLAN[D.unit],v=V(),ex=[];
+  u.ex.forEach((e,i)=>{
+    const s=(v[i]||[]).filter(Boolean).map(x=>[num(x.k),num(x.r)]).filter(x=>x[1]>0).map(x=>[isNaN(x[0])?0:x[0],Math.round(x[1])]);
+    if(s.length)ex.push({n:e[0],s});
+  });
+  if(!ex.length){toast('Trag mindestens einen Satz ein.');return}
+  const log={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),date:D.date||today(),unit:D.unit,ex};
+  const note=(D.note||'').trim();if(note)log.note=note.slice(0,500);
+  S.logs.push(log);sortLogs();
+  delete D.v[D.unit];delete D.x[D.unit];D.note='';D.date=today();D.unit=nextUnit();saveDraft();
+  stopTimer();render();window.scrollTo(0,0);
+  await persist([log],'Training gespeichert');
+}
+
+function persist(added,msg){
+  try{localStorage.setItem('tl-logs',JSON.stringify(S.logs));toast(msg)}
+  catch(e){toast('Speichern fehlgeschlagen – bitte Backup exportieren')}
+}
+
+/* Backup */
+function bkInfo(){
+  const t=ls.get('tl-backup',0),el=$('#bkinfo');
+  if(!t){el.textContent=S.logs.length?'Noch kein Backup erstellt. Am besten alle paar Wochen sichern.':'Noch kein Backup erstellt.';return}
+  const d=Math.floor((Date.now()-t)/864e5);
+  el.textContent='Letztes Backup: '+(d<1?'heute':d===1?'gestern':'vor '+d+' Tagen')+'.';
+}
+$('#exp').addEventListener('click',async()=>{
+  if(!S.logs.length){toast('Noch keine Trainings zum Sichern');return}
+  const name='trainingslog-backup-'+today()+'.json';
+  const blob=new Blob([JSON.stringify({app:'trainingslog',v:1,logs:S.logs},null,1)],{type:'application/json'});
+  let ok=false;
+  try{const f=new File([blob],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});ok=true}}
+  catch(e){if(e&&e.name==='AbortError')return}
+  if(!ok){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+  ls.set('tl-backup',Date.now());bkInfo();
+});
+$('#imp').addEventListener('click',()=>$('#file').click());
+$('#file').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const j=JSON.parse(await f.text()),L=Array.isArray(j)?j:j.logs;
+    if(!Array.isArray(L))throw 0;
+    let n=0;
+    for(const l of L){if(l&&l.id&&l.date&&Array.isArray(l.ex)&&!S.logs.some(x=>x.id===l.id)){S.logs.push(l);n++}}
+    sortLogs();render();persist([],n?n+' Trainings importiert':'Alles war schon vorhanden');
+  }catch(err){toast('Datei konnte nicht gelesen werden')}
+});
+
+/* Verlauf */
+function rHist(){
+  const L=[...S.logs].reverse();
+  $('#hi').innerHTML=L.length?L.map(l=>{
+    const n=l.ex.reduce((a,e)=>a+e.s.length,0),vol=l.ex.reduce((a,e)=>a+e.s.reduce((b,s)=>b+s[0]*s[1],0),0);
+    return `<details class="log"><summary><span><b>${esc(PLAN[l.unit]?PLAN[l.unit].t:l.unit)}</b><br><small>${esc(fd(l.date))}</small></span><small>${n} ${n===1?'Satz':'Sätze'} · ${Math.round(vol).toLocaleString('de-DE')} kg</small></summary>
+    <div class="lines">${l.ex.map(e=>`<p><span class="nm">${esc(e.n)}</span><br>${e.s.map(s=>esc(fk(s[0])+' kg × '+s[1])).join(' · ')}</p>`).join('')}${l.note?`<p class="nt">${esc(l.note)}</p>`:''}<button class="del" data-del="${esc(l.id)}">Eintrag löschen</button></div></details>`;
+  }).join('')
+  :'<p class="empty">Noch keine Trainings gespeichert.<br>Dein erstes Training erscheint hier.</p>';
+}
+$('#hi').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-del]');
+  if(b){
+    if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Wirklich löschen? Nochmal tippen';setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.textContent='Eintrag löschen'}},4000);return}
+    S.logs=S.logs.filter(l=>l.id!==b.dataset.del);render();await persist([],'Eintrag gelöscht');return;
+  }
+  if(e.target.id==='cp'){try{await navigator.clipboard.writeText(JSON.stringify(S.logs));toast('Daten kopiert')}catch(err){toast('Kopieren nicht möglich')}}
+});
+
+/* Fortschritt */
+const ALL=ORDER.flatMap(k=>PLAN[k].ex.map(e=>e[0]));
+let sel=ls.get('tl-sel',ALL[0]);if(!ALL.includes(sel))sel=ALL[0];
+const pts=n=>S.logs.flatMap(l=>{const e=l.ex.find(x=>x.n===n);if(!e||!e.s.length)return[];const top=e.s.reduce((a,s)=>s[0]>a[0]||(s[0]===a[0]&&s[1]>a[1])?s:a);return[{d:l.date,k:top[0],r:top[1],rm:Math.max(...e.s.map(s=>s[0]*(1+s[1]/30)))}]});
+const chartRO=new ResizeObserver(()=>draw());
+function rProg(){
+  const P=pts(sel),dl=P.length?P[P.length-1].k-P[0].k:0;
+  $('#pg').innerHTML=`<select class="sel" id="sl" aria-label="Übung">${ORDER.map(k=>`<optgroup label="${PLAN[k].t}">${PLAN[k].ex.map(e=>`<option${e[0]===sel?' selected':''}>${e[0]}</option>`).join('')}</optgroup>`).join('')}</select>
+  ${P.length?`<div class="stats"><div class="stat"><small>Zuletzt</small><b>${fk(P[P.length-1].k)} kg</b></div><div class="stat"><small>Bestwert</small><b>${fk(Math.max(...P.map(p=>p.k)))} kg</b></div><div class="stat"><small>Seit Start</small><b>${dl>0?'+':dl<0?'−':'±'}${fk(Math.abs(dl))} kg</b></div></div>
+  <div class="fig" id="fg"><svg id="ch" role="img" aria-label="Verlauf des schwersten Satzes"></svg></div>
+  <p class="tip">Linie: schwerster Satz pro Training. 1RM nach Epley geschätzt.</p>
+  <table><thead><tr><th>Datum</th><th class="r">Top-Satz</th><th class="r">1RM ca.</th></tr></thead><tbody>${[...P].reverse().map(p=>`<tr><td>${esc(fd(p.d))}</td><td class="r">${esc(fk(p.k))} kg × ${p.r}</td><td class="r">${Math.round(p.rm)} kg</td></tr>`).join('')}</tbody></table>`
+  :'<p class="empty">Für diese Übung gibt es noch keine Einträge.</p>'}`;
+  chartRO.disconnect();const f=$('#fg');if(f)chartRO.observe(f);
+}
+function draw(){
+  const s=$('#ch');if(!s)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;const P=pts(sel);
+  const lab='font-size="12" fill="currentColor" opacity=".6"';
+  if(P.length<2){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" ${lab}>Ab zwei Trainings siehst du hier die Kurve.</text>`;return}
+  const ks=P.map(p=>p.k);let lo=Math.min(...ks),hi=Math.max(...ks);if(hi===lo){hi+=5;lo=Math.max(0,lo-5)}const pd=(hi-lo)*.15;lo=Math.max(0,lo-pd);hi+=pd;
+  const L=44,R=16,T=16,B=30,x=i=>L+(W-L-R)*i/(P.length-1),y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+  let g=[0,.5,1].map(f=>{const t=lo+(hi-lo)*f;return `<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="currentColor" opacity=".12"/><text x="${L-8}" y="${y(t)+4}" text-anchor="end" ${lab}>${Math.round(t)}</text>`}).join('');
+  g+=`<path d="${P.map((p,i)=>(i?'L':'M')+x(i).toFixed(1)+','+y(p.k).toFixed(1)).join('')}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  g+=P.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.k)}" r="${P.length>30?2:4}" fill="var(--acc)"/>`).join('');
+  g+=`<text x="${L}" y="${H-9}" ${lab}>${esc(fd(P[0].d))}</text><text x="${W-R}" y="${H-9}" text-anchor="end" ${lab}>${esc(fd(P[P.length-1].d))}</text>`;
+  s.innerHTML=g;
+}
+$('#pg').addEventListener('change',e=>{if(e.target.id==='sl'){sel=e.target.value;ls.set('tl-sel',sel);rProg()}});
+
+/* Timer */
+let tEnd=0,tI=0;
+function tick(){
+  const r=Math.max(0,Math.round((tEnd-Date.now())/1000));
+  $('#tt').textContent=r?'Pause '+Math.floor(r/60)+':'+String(r%60).padStart(2,'0'):'Nächster Satz!';
+  if(!r){clearInterval(tI);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}setTimeout(()=>{if(Date.now()>=tEnd)stopTimer()},5000)}
+}
+function startTimer(sec){tEnd=Date.now()+sec*1000;$('#tm').classList.add('on');clearInterval(tI);tick();tI=setInterval(tick,250)}
+function stopTimer(){clearInterval(tI);$('#tm').classList.remove('on')}
+$('#tp').addEventListener('click',()=>{tEnd=Math.max(tEnd,Date.now())+30000;clearInterval(tI);tick();tI=setInterval(tick,250)});
+$('#ts').addEventListener('click',stopTimer);
+
+/* Tabs */
+let cur='training';
+function show(v){cur=v;for(const id of ['training','verlauf','fortschritt'])$('#'+id).hidden=id!==v;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='fortschritt')rProg();window.scrollTo(0,0)}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+function render(){rTrain();rHist();bkInfo();if(cur==='fortschritt')rProg()}
+render();
+}
+</script>
+</body>
+</html>
